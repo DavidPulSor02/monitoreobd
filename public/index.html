@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TiendaDashboard — Monitor E-Commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────── -->
+<header class="header">
+  <div class="header-brand">
+    <div class="brand-icon"><i class="ph ph-package"></i></div>
+    <div>
+      <h1 class="brand-name">TiendaDashboard</h1>
+      <span class="brand-sub">Monitor de Operaciones E-Commerce</span>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="db-badge" id="badge-pg">
+      <span class="dot"></span>
+      <span class="db-label">PostgreSQL</span>
+    </div>
+    <div class="db-badge" id="badge-mongo">
+      <span class="dot"></span>
+      <span class="db-label">MongoDB</span>
+    </div>
+    <div class="ws-badge" id="badge-ws">
+      <span class="dot"></span>
+      <span>WebSocket</span>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ── KPI CARDS ──────────────────────── -->
+<section class="kpi-grid" id="kpi-section">
+  <div class="kpi-card" id="kpi-users">
+    <div class="kpi-icon"><i class="ph ph-users"></i></div>
+    <div class="kpi-value" id="kpi-total-users">—</div>
+    <div class="kpi-label">Usuarios Registrados</div>
+  </div>
+  <div class="kpi-card orange" id="kpi-sales">
+    <div class="kpi-icon"><i class="ph ph-currency-dollar"></i></div>
+    <div class="kpi-value" id="kpi-sales-today">—</div>
+    <div class="kpi-label">Ingresos Hoy</div>
+  </div>
+  <div class="kpi-card blue" id="kpi-orders">
+    <div class="kpi-icon"><i class="ph ph-shopping-cart"></i></div>
+    <div class="kpi-value" id="kpi-orders-today">—</div>
+    <div class="kpi-label">Pedidos Hoy</div>
+    <div class="kpi-sub" id="kpi-orders-sub"></div>
+  </div>
+  <div class="kpi-card purple" id="kpi-products">
+    <div class="kpi-icon"><i class="ph ph-tag"></i></div>
+    <div class="kpi-value" id="kpi-total-products">—</div>
+    <div class="kpi-label">Stock Total</div>
+  </div>
+</section>
+
+<!-- ── TABS ───────────────────────────── -->
+<div class="tabs-container">
+  <button class="tab active" data-tab="overview" onclick="switchTab('overview')"><i class="ph ph-chart-line-up"></i> Tienda Vista General</button>
+  <button class="tab" data-tab="postgresql" onclick="switchTab('postgresql')"><i class="ph ph-database"></i> PostgreSQL (Catálogo)</button>
+  <button class="tab" data-tab="mongodb" onclick="switchTab('mongodb')"><i class="ph ph-leaf"></i> MongoDB (Analítica)</button>
+</div>
+
+<!-- ── OVERVIEW TAB ───────────────────── -->
+<div id="tab-overview" class="tab-content active">
+  <div class="two-col">
+    <!-- Live feed -->
+    <div class="panel panel-tall">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-activity"></i> Operaciones en Vivo</span>
+        <span class="live-badge pulsing">LIVE</span>
+      </div>
+      <div class="live-feed" id="live-feed">
+        <div class="feed-placeholder">Esperando operaciones de la tienda...</div>
+      </div>
+    </div>
+    <!-- Order Status Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-chart-bar"></i> Estado de Pedidos</span>
+      </div>
+      <div class="chart-area" id="chart-area">
+        <div id="bar-chart"></div>
+      </div>
+      <div class="panel-header" style="margin-top:1.5rem">
+        <span class="panel-title"><i class="ph ph-shopping-bag"></i> Últimos 10 Pedidos</span>
+      </div>
+      <div class="table-scroll" style="max-height:220px">
+        <table class="data-table" id="recent-orders-table">
+          <thead><tr><th>Cliente</th><th>Total</th><th>Estado</th><th>Hora</th></tr></thead>
+          <tbody id="recent-orders-body"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── POSTGRESQL TAB ─────────────────── -->
+<div id="tab-postgresql" class="tab-content">
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-users"></i> Usuarios</span>
+        <button class="refresh-btn" onclick="loadUsers()"><i class="ph ph-arrows-clockwise"></i> Refrescar</button>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="users-table">
+          <thead><tr><th>Nombre</th><th>Email</th><th>Total Pedidos</th></tr></thead>
+          <tbody id="users-body"><tr><td colspan="3" class="loading">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-package"></i> Catálogo de Productos</span>
+        <button class="refresh-btn" onclick="loadProducts()"><i class="ph ph-arrows-clockwise"></i> Refrescar</button>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="products-table">
+          <thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th></tr></thead>
+          <tbody id="products-body"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:1rem">
+    <div class="panel-header">
+      <span class="panel-title"><i class="ph ph-truck"></i> Histórico de Pedidos (Orders)</span>
+      <button class="refresh-btn" onclick="loadOrders()"><i class="ph ph-arrows-clockwise"></i> Refrescar</button>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table" id="all-orders-table">
+        <thead><tr><th>Pedido ID</th><th>Cliente</th><th>Monto</th><th>Estado</th><th>Fecha</th></tr></thead>
+        <tbody id="all-orders-body"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── MONGODB TAB ────────────────────── -->
+<div id="tab-mongodb" class="tab-content">
+  <div class="two-col">
+    <div class="panel panel-tall">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-list-dashes"></i> Logs del Sistema</span>
+        <div class="filter-row">
+          <select id="log-level-filter" onchange="loadLogs()" class="filter-select">
+            <option value="">Todos</option>
+            <option value="info">Info</option>
+            <option value="warn">Warn</option>
+            <option value="error">Error</option>
+          </select>
+          <button class="refresh-btn" onclick="loadLogs()"><i class="ph ph-arrows-clockwise"></i> Refrescar</button>
+        </div>
+      </div>
+      <div class="table-scroll log-scroll">
+        <table class="data-table" id="logs-table">
+          <thead><tr><th>Nivel</th><th>Mensaje</th><th>Fuente</th><th>Timestamp</th></tr></thead>
+          <tbody id="logs-body"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel panel-tall">
+      <div class="panel-header">
+        <span class="panel-title"><i class="ph ph-magnifying-glass"></i> Analítica y Auditoría</span>
+        <button class="refresh-btn" onclick="loadAudit()"><i class="ph ph-arrows-clockwise"></i> Refrescar</button>
+      </div>
+      <div class="table-scroll log-scroll">
+        <table class="data-table" id="audit-table">
+          <thead><tr><th>Acción</th><th>Entidad</th><th>Actor</th><th>Timestamp</th></tr></thead>
+          <tbody id="audit-body"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
